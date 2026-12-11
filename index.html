@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>invoice-reader: read an invoice PDF or scan and check every field</title>
+<meta name="description" content="Drop an invoice PDF or a scan. It is read in your browser, the fields are extracted, and every value is checked before anyone trusts it.">
+<meta property="og:title" content="invoice-reader: read an invoice PDF or scan and check every field">
+<meta property="og:description" content="Drop an invoice PDF or a scan. It is read in your browser, the fields are extracted, and every value is checked before anyone trusts it.">
+<meta property="og:image" content="https://hive-systems-labs.github.io/invoice-reader/docs/screenshot.png">
+<meta property="og:type" content="website">
+<style>
+:root{--navy:#172e42;--blue:#288bd0;--sky:#5fb4ee;--ink:#1b2b38;--mute:#5b7183;--line:#dde6ee;--bg:#f4f7fa;--err:#c2410c;--errbg:#fff1e8;--warn:#a16207;--warnbg:#fff8db;--ok:#0f7a52;--okbg:#e5f6ee}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:15px}
+header{background:var(--navy);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header svg{width:34px;height:39px;flex:none}
+header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.3px}
+header p{margin:0;color:#a9c3d6;font-size:14px}
+header .sp{flex:1}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.ghost{background:transparent;border-color:#35566f;color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;padding:18px 24px;max-width:1400px;margin:0 auto}
+.pick{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+.pick button{text-align:left;padding:10px 14px;min-width:200px}
+.pick button b{display:block}
+.pick button small{color:var(--mute)}
+.pick button[aria-pressed=true]{border-color:var(--blue);background:#eaf4fb}
+.drop{flex:1;min-width:240px;border:2px dashed #9db4c6;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 14px;color:var(--mute);background:#fff;text-align:center}
+.drop.over{border-color:var(--blue);background:#eaf4fb;color:var(--ink)}
+.drop label{color:var(--blue);text-decoration:underline;cursor:pointer;font-size:inherit;display:inline;margin:0;letter-spacing:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;min-width:0}
+.card h2{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mute);margin:0;padding:14px 16px 8px}
+.docwrap{padding:0 16px 16px}
+.stage{position:relative;border:1px solid var(--line);background:#e9eef2;border-radius:8px;overflow:hidden;min-height:260px}
+.stage canvas{display:block;width:100%;height:auto}
+.hl{position:absolute;border:2px solid var(--blue);background:rgba(40,139,208,.18);border-radius:3px;pointer-events:none;display:none}
+.hl.error{border-color:var(--err);background:rgba(194,65,12,.16)}
+.hl.warn{border-color:var(--warn);background:rgba(161,98,7,.16)}
+.how{padding:0 16px 10px;color:var(--mute);font-size:13.5px}
+.verdict{margin:0 16px 12px;padding:10px 14px;border-radius:10px;font-weight:600}
+.verdict.ok{background:var(--okbg);color:var(--ok)}.verdict.warn{background:var(--warnbg);color:var(--warn)}.verdict.error{background:var(--errbg);color:var(--err)}
+.verdict small{display:block;font-weight:400;margin-top:2px}
+table{width:calc(100% - 32px);margin:0 16px;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mute);font-weight:600;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.f{cursor:default}
+tr.f:hover td,tr.f:focus td{background:#f1f7fc}
+tr.error td{background:var(--errbg)}tr.warn td{background:var(--warnbg)}
+td.v{font-weight:600;word-break:break-word}
+td.v.empty{color:var(--mute);font-weight:400;font-style:italic}
+.why{display:block;font-weight:400;font-size:12.5px;margin-top:2px}
+tr.error .why{color:var(--err)}tr.warn .why{color:var(--warn)}
+.conf{display:inline-block;width:44px;text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.error{background:var(--errbg);color:var(--err)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.ok{background:var(--okbg);color:var(--ok)}
+h3{font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mute);margin:18px 16px 6px}
+.actions{display:flex;gap:10px;align-items:center;padding:16px;flex-wrap:wrap}
+.note{color:var(--mute);font-size:13px}
+details{margin:0 16px 16px}
+details summary{cursor:pointer;color:var(--blue);font-size:14px}
+pre{margin:8px 0 0;padding:10px 12px;font:12.5px/1.55 Consolas,monospace;color:#34495b;background:#f4f7fa;border-radius:8px;max-height:260px;overflow:auto;white-space:pre-wrap}
+.about{grid-column:1/-1;padding-bottom:14px}
+.about p{margin:0;padding:0 16px 8px;max-width:980px;line-height:1.5}
+.busy{padding:30px 16px;color:var(--mute)}
+.bar{height:6px;background:#e3ebf2;border-radius:99px;margin-top:10px;overflow:hidden;max-width:320px}
+.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
+footer{max-width:1400px;margin:0 auto;padding:0 24px 28px;color:var(--mute);font-size:13px}
+footer a{color:var(--blue)}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:14px}header{padding:12px 14px;gap:10px}header .sp{display:none}.pick button{min-width:0;flex:1 1 150px}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button:focus-visible,tr.f:focus-visible,summary:focus-visible{outline:3px solid var(--sky);outline-offset:1px}
+</style>
+</head>
+<body>
+<header>
+  <svg viewBox="327 111 438 503" aria-hidden="true"><path fill="#fff" d="M338 238 545 118 757 240 757 485 550 606 550 581 735 473 735 253 545 144 361 251Z M335 248 357 261 357 473 541 581 541 606 335 486Z M469 273 508 273 508 344 582 344 582 273 621 273 621 502 697 457 707 463 582 537 582 381 508 381 508 453 469 453Z"/><path fill="#5fb4ee" d="M550 170 714 264 714 455 703 449 703 270 550 183Z"/></svg>
+  <div><h1>invoice-reader</h1><p>Read an invoice PDF or a scan, extract the fields, check every value</p></div>
+  <span class="sp"></span>
+  <button class="primary" id="download" disabled>Download extracted data (JSON)</button>
+</header>
+<main>
+  <section class="pick" aria-label="Choose a document">
+    <button data-sample="0" aria-pressed="false"><b>Digital PDF</b><small>Text layer, clean invoice</small></button>
+    <button data-sample="1" aria-pressed="false"><b>Digital PDF, other layout</b><small>The supplier's total is wrong</small></button>
+    <button data-sample="2" aria-pressed="false"><b>Scanned page</b><small>Image only, read with OCR</small></button>
+    <div class="drop" id="drop"><span>or drop your own PDF, PNG or JPG here, or <label for="file">choose a file</label>. It stays in your browser.</span><input class="sr" type="file" id="file" accept="application/pdf,image/png,image/jpeg"></div>
+  </section>
+  <div class="sr" id="live" aria-live="polite"></div>
+  <section class="card"><h2>Document</h2><div class="docwrap"><div class="stage" id="stage"><canvas id="canvas" aria-label="First page of the document"></canvas><div class="hl" id="hl"></div></div></div></section>
+  <section class="card" id="result"><h2>What was read</h2><div class="busy">Choose one of the sample documents above, or drop your own.</div></section>
+  <section class="card about"><h2>What this demo does and does not do</h2>
+    <p><b>The reading is real.</b> A digital PDF is read from its text layer. A scan or a photo has no text, so it goes through OCR. Both happen in this page: your file is not uploaded anywhere.</p>
+    <p><b>The extraction here uses fixed rules, not a language model.</b> Rules cope with the layouts they were written for and return nothing when they do not recognise one, which you can see by dropping an unusual invoice. In a production system we use the Claude API for that step, so new layouts do not need new rules, and we keep these rules as an independent check on what the model returns.</p>
+    <p><b>Every value is checked before anyone trusts it.</b> Tax ID check digit, IBAN checksum, dates, line arithmetic, base plus VAT against the total, and how sure the reader was. Anything that fails goes to a person. The same checks run in <a href="https://hive-systems-labs.github.io/review-desk/">review-desk</a>, where the review step is shown in full.</p>
+  </section>
+</main>
+<footer>Demo with synthetic documents: companies, tax IDs and bank accounts are invented. Everything runs in your browser and nothing is uploaded. Built by <a href="https://github.com/hive-systems-labs/invoice-reader">Hive Systems Labs</a>, MIT license. Want this on your own documents? <a href="https://hivesystemslabs.com/#contacto">Get in touch</a>.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="checks.js"></script>
+<script src="extract.js"></script>
+<script>
+(() => {
+  'use strict';
+  const PDF_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const TESSERACT = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+  const SAMPLES = [
+    { url: 'samples/factura-tornillos.pdf', name: 'factura-tornillos.pdf' },
+    { url: 'samples/factura-embalajes.pdf', name: 'factura-embalajes.pdf' },
+    { url: 'samples/factura-transportes-scan.png', name: 'factura-transportes-scan.png' }
+  ];
+  // The supplier list a real system would take from the ERP.
+  const SUPPLIERS = [
+    { taxId: 'B00000018', name: 'Tornillos del Valles SL' },
+    { taxId: 'A00000026', name: 'Embalajes Montseny SA' },
+    { taxId: 'B00000034', name: 'Transportes Tres Torres SL' }
+  ];
+  const FIELDS = [
+    ['supplierName', 'Supplier'], ['supplierTaxId', 'Supplier tax ID'], ['invoiceNumber', 'Invoice number'], ['issueDate', 'Issue date'],
+    ['dueDate', 'Due date'], ['iban', 'IBAN'], ['base', 'Net amount'], ['vatRate', 'VAT rate'], ['vat', 'VAT'], ['total', 'Total']
+  ];
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const money = (n, cur) => (typeof n === 'number' ? n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (cur ? ' ' + cur : '') : '');
+  const canvas = $('canvas'), hl = $('hl'), result = $('result');
+  let current = null, run = 0, ocrWorker = null;
+
+  const say = (msg) => { $('live').textContent = msg; };
+  function busy(msg, pct) {
+    result.innerHTML = '<h2>What was read</h2><div class="busy">' + esc(msg) + (pct == null ? '' : '<div class="bar"><i style="width:' + Math.round(pct * 100) + '%"></i></div>') + '</div>';
+  }
+  function fail(msg) {
+    result.innerHTML = '<h2>What was read</h2><div class="verdict error">' + esc(msg) + '</div>';
+    $('download').disabled = true; say(msg);
+  }
+
+  function loadScript(src) {
+    return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); });
+  }
+
+  async function readPdf(buf) {
+    if (!window.pdfjsLib) throw new Error('The PDF library did not load. Check your connection and reload.');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = PDF_WORKER;
+    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    const page = await pdf.getPage(1);
+    const base = page.getViewport({ scale: 1 });
+    const scale = Math.min(2.2, 1500 / base.width);
+    const vp = page.getViewport({ scale });
+    canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    const tc = await page.getTextContent();
+    const words = tc.items.filter((it) => it.str && it.str.trim()).map((it) => {
+      const [a, b, , d, e, f] = it.transform;
+      const h = Math.hypot(b, d) || it.height || 10, w = it.width || Math.hypot(a, b) * it.str.length * 0.5;
+      return { text: it.str, x0: e, x1: e + w, y0: base.height - f - h, y1: base.height - f, conf: 1 };
+    });
+    return { pages: pdf.numPages, width: base.width, height: base.height, words };
+  }
+
+  async function ocr(source, width, height, token) {
+    if (!window.Tesseract) { busy('Loading the OCR engine (first time only)...', 0.02); await loadScript(TESSERACT); }
+    if (!ocrWorker) {
+      ocrWorker = await Tesseract.createWorker('spa+eng', 1, {
+        logger: (m) => { if (token === run && typeof m.progress === 'number') busy(m.status === 'recognizing text' ? 'Reading the page with OCR...' : 'Preparing the OCR engine (' + m.status + ')...', m.status === 'recognizing text' ? 0.3 + m.progress * 0.7 : m.progress * 0.3); }
+      });
+    }
+    const { data } = await ocrWorker.recognize(source);
+    const words = (data.words || []).filter((w) => w.text && w.text.trim()).map((w) => ({ text: w.text, x0: w.bbox.x0, y0: w.bbox.y0, x1: w.bbox.x1, y1: w.bbox.y1, conf: (w.confidence ?? 0) / 100 }));
+    return { width, height, words };
+  }
+
+  async function readImage(blob) {
+    const img = await createImageBitmap(blob);
+    const scale = Math.min(1, 2200 / Math.max(img.width, img.height));
+    canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    return { width: canvas.width, height: canvas.height };
+  }
+
+  async function process(blob, name) {
+    const token = ++run;
+    current = null; $('download').disabled = true; hl.style.display = 'none';
+    busy('Reading ' + name + '...');
+    const t0 = performance.now();
+    try {
+      const isPdf = blob.type === 'application/pdf' || /\.pdf$/i.test(name);
+      let page, words, method, pages = 1;
+      if (isPdf) {
+        const r = await readPdf(await blob.arrayBuffer());
+        pages = r.pages; page = { width: r.width, height: r.height }; words = r.words; method = 'pdf-text';
+        if (words.length < 8) { // a scanned PDF: pixels only
+          const o = await ocr(canvas, canvas.width, canvas.height, token);
+          page = { width: o.width, height: o.height }; words = o.words; method = 'ocr';
+        }
+      } else {
+        const dim = await readImage(blob);
+        const o = await ocr(canvas, dim.width, dim.height, token);
+        page = { width: o.width, height: o.height }; words = o.words; method = 'ocr';
+      }
+      if (token !== run) return;
+      const lines = InvoiceReader.toLines(words, 0, { deskew: method === 'ocr' });
+      const doc = { method, pages: [page], lines };
+      const out = InvoiceReader.extract(doc);
+      const issues = ReviewChecks.checkInvoice(out.invoice, { today: new Date().toISOString().slice(0, 10), suppliers: SUPPLIERS, minConfidence: 0.85 });
+      const meanConf = words.length ? words.reduce((a, w) => a + w.conf, 0) / words.length : 0;
+      current = { name, method, pages, page, lines, ms: Math.round(performance.now() - t0), meanConf, ...out, issues };
+      render();
+    } catch (e) {
+      if (token !== run) return;
+      fail('This file could not be read: ' + (e && e.message ? e.message : e));
+    }
+  }
+
+  function render() {
+    const c = current, inv = c.invoice;
+    const by = (f) => c.issues.filter((i) => i.field === f);
+    const level = (f) => (by(f).some((i) => i.level === 'error') ? 'error' : by(f).length ? 'warn' : 'ok');
+    const errors = c.issues.filter((i) => i.level === 'error').length, warns = c.issues.filter((i) => i.level === 'warn').length;
+    const how = c.method === 'pdf-text'
+      ? 'Read from the PDF text layer in ' + c.ms + ' ms. No OCR was needed.'
+      : 'No text layer, so the page was read with OCR in ' + (c.ms / 1000).toFixed(1) + ' s. Mean word confidence ' + Math.round(c.meanConf * 100) + '%.';
+    const more = c.pages > 1 ? ' Only the first of ' + c.pages + ' pages is read in this demo.' : '';
+    const verdict = errors ? ['error', 'Stop: ' + errors + ' value' + (errors > 1 ? 's' : '') + ' failed a check', 'This document would go to a person before anything is posted.']
+      : warns ? ['warn', warns + ' value' + (warns > 1 ? 's' : '') + ' to confirm', 'A person looks at the highlighted values. The rest is ready.']
+      : ['ok', 'Every check passed', 'This document could be posted without anyone retyping it.'];
+    const rows = FIELDS.map(([f, label]) => {
+      const v = inv[f]; const empty = v === '' || v === null || v === undefined;
+      const shown = empty ? 'not found' : (f === 'base' || f === 'vat' || f === 'total') ? money(v, inv.currency) : f === 'vatRate' ? v + ' %' : v;
+      const conf = inv.confidence[f];
+      const lv = level(f);
+      return '<tr class="f ' + (lv === 'ok' ? '' : lv) + '" tabindex="0" data-field="' + f + '"><td>' + label + '</td><td class="v' + (empty ? ' empty' : '') + '">' + esc(shown) +
+        by(f).map((i) => '<span class="why">' + esc(i.message) + '</span>').join('') + '</td><td class="n"><span class="conf">' + (typeof conf === 'number' ? Math.round(conf * 100) + '%' : '') + '</span></td><td><span class="pill ' + lv + '">' + (lv === 'ok' ? 'ok' : lv === 'warn' ? 'confirm' : 'failed') + '</span></td></tr>';
+    }).join('');
+    const lineRows = inv.lines.map((l, i) => {
+      const li = by('lines.' + i);
+      return '<tr class="f ' + (li.length ? 'error' : '') + '" tabindex="0" data-field="lines.' + i + '"><td>' + esc(l.description) + li.map((x) => '<span class="why">' + esc(x.message) + '</span>').join('') + '</td><td class="n">' + l.qty + '</td><td class="n">' + money(l.unitPrice) + '</td><td class="n">' + money(l.amount) + '</td></tr>';
+    }).join('');
+    result.innerHTML = '<h2>What was read</h2><div class="how">' + esc(c.name) + '. ' + how + more + '</div>' +
+      '<div class="verdict ' + verdict[0] + '">' + verdict[1] + '<small>' + verdict[2] + '</small></div>' +
+      '<table><thead><tr><th>Field</th><th>Value</th><th class="n">Sure</th><th>Check</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<h3>Lines</h3>' + (inv.lines.length ? '<table><thead><tr><th>Description</th><th class="n">Qty</th><th class="n">Unit price</th><th class="n">Amount</th></tr></thead><tbody>' + lineRows + '</tbody></table>'
+        : '<p class="note" style="padding:0 16px">No line items were recognised in this layout.</p>') +
+      '<div class="actions"><span class="note">Point at a row to see where the value was read on the page.</span></div>' +
+      '<details><summary>Text as it was read (' + c.lines.length + ' lines)</summary><pre>' + esc(c.lines.map((l) => l.text).join('\n')) + '</pre></details>';
+    $('download').disabled = false;
+    result.querySelectorAll('tr.f').forEach((tr) => {
+      const show = () => highlight(tr.dataset.field, tr.classList.contains('error') ? 'error' : tr.classList.contains('warn') ? 'warn' : '');
+      tr.addEventListener('mouseenter', show); tr.addEventListener('focus', show);
+      tr.addEventListener('mouseleave', () => { hl.style.display = 'none'; }); tr.addEventListener('blur', () => { hl.style.display = 'none'; });
+    });
+    say(verdict[1] + '. ' + how);
+  }
+
+  function highlight(field, lv) {
+    const src = current && current.sources[field];
+    if (!src || !src.box) { hl.style.display = 'none'; return; }
+    const b = src.box, k = canvas.clientWidth / current.page.width, pad = 3;
+    hl.className = 'hl ' + lv;
+    hl.style.left = (b.x0 * k - pad) + 'px'; hl.style.top = (b.y0 * k - pad) + 'px';
+    hl.style.width = ((b.x1 - b.x0) * k + pad * 2) + 'px'; hl.style.height = ((b.y1 - b.y0) * k + pad * 2) + 'px';
+    hl.style.display = 'block';
+  }
+
+  $('download').addEventListener('click', () => {
+    if (!current) return;
+    const payload = { source: current.name, readWith: current.method === 'pdf-text' ? 'PDF text layer' : 'OCR', invoice: current.invoice, issues: current.issues, notes: current.notes };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+    a.download = current.name.replace(/\.[^.]+$/, '') + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  const press = (i) => document.querySelectorAll('.pick button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sample === String(i))));
+  document.querySelectorAll('.pick button').forEach((b) => b.addEventListener('click', async () => {
+    const s = SAMPLES[+b.dataset.sample]; press(b.dataset.sample);
+    try { const r = await fetch(s.url); if (!r.ok) throw new Error('HTTP ' + r.status); process(await r.blob(), s.name); }
+    catch (e) { fail('The sample could not be loaded: ' + e.message); }
+  }));
+  const take = (file) => {
+    if (!file) return;
+    if (!/^(application\/pdf|image\/(png|jpeg))$/.test(file.type) && !/\.(pdf|png|jpe?g)$/i.test(file.name)) { fail('Use a PDF, PNG or JPG file.'); return; }
+    press(-1); process(file, file.name);
+  };
+  $('file').addEventListener('change', (e) => { take(e.target.files[0]); e.target.value = ''; });
+  const drop = $('drop');
+  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => take(e.dataTransfer.files[0]));
+  window.addEventListener('dragover', (e) => e.preventDefault()); window.addEventListener('drop', (e) => e.preventDefault());
+
+  document.querySelector('.pick button[data-sample="0"]').click();
+})();
+</script>
+</body>
+</html>

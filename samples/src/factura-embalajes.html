@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Factura EM/8863</title>
+<style>
+@page{size:A4;margin:0}
+body{margin:0;font-family:Georgia,"Times New Roman",serif;color:#1f2a1f;font-size:11pt}
+.page{width:210mm;height:297mm;box-sizing:border-box;position:relative}
+.bar{background:#24523a;color:#fff;padding:9mm 16mm;display:flex;justify-content:space-between;align-items:center}
+.bar b{font-size:20pt}
+.bar span{font-size:13pt;letter-spacing:2px}
+.in{padding:10mm 16mm}
+.cols{display:flex;justify-content:space-between;line-height:1.55}
+.cols .r{text-align:right}
+.lab{font-size:9pt;text-transform:uppercase;letter-spacing:1px;color:#5b6b5b}
+.info{margin-top:9mm;background:#eef4ef;padding:4mm 5mm;display:flex;justify-content:space-between;white-space:nowrap;font-size:9.5pt}
+.info .lab{font-size:8pt}
+table{width:100%;border-collapse:collapse;margin-top:9mm;font-family:Arial,Helvetica,sans-serif;font-size:10.5pt}
+th{text-align:left;border-bottom:2px solid #24523a;padding:2.5mm 2mm;color:#24523a}
+td{padding:2.8mm 2mm;border-bottom:1px solid #d7e0d8}
+.n{text-align:right}
+.tot{margin-top:7mm;display:flex;justify-content:flex-end;font-family:Arial,Helvetica,sans-serif}
+.tot table{width:74mm;margin:0}
+.tot td{border:0;padding:1.6mm 2mm}
+.tot tr:last-child td{font-weight:700;font-size:12.5pt;border-top:2px solid #24523a}
+.pay{margin-top:12mm;line-height:1.6;font-size:10pt}
+.demo{position:absolute;left:16mm;bottom:10mm;font-size:8pt;color:#888;font-family:Arial,sans-serif}
+</style></head><body><div class="page">
+<div class="bar"><b>Embalajes Montseny SA</b><span>FACTURA</span></div>
+<div class="in">
+<div class="cols">
+  <div><div class="lab">Facturar a</div>Industrias Ejemplo Ficticia SL<br>Calle de la Muestra 12<br>08001 Barcelona<br>NIF B00000042</div>
+  <div class="r"><div class="lab">Emisor</div>Embalajes Montseny SA<br>Carrer de la Prova 7, 08440 Cardedeu<br>NIF A00000026<br>administracion@embalajes-ejemplo.example</div>
+</div>
+<div class="info">
+  <div><span class="lab">Factura nº</span> EM/8863</div>
+  <div><span class="lab">Fecha de emisión</span> 30 de noviembre de 2026</div>
+  <div><span class="lab">Vencimiento</span> 30 de diciembre de 2026</div>
+</div>
+<table>
+  <tr><th>Concepto</th><th class="n">Uds</th><th class="n">Precio unitario</th><th class="n">Importe</th></tr>
+  <tr><td>Caja cartón doble canal 60x40x40</td><td class="n">300</td><td class="n">1,12 €</td><td class="n">336,00 €</td></tr>
+  <tr><td>Film estirable manual 23 micras</td><td class="n">20</td><td class="n">6,90 €</td><td class="n">138,00 €</td></tr>
+</table>
+<div class="tot"><table>
+  <tr><td>Subtotal</td><td class="n">474,00 €</td></tr>
+  <tr><td>IVA (21 %)</td><td class="n">99,54 €</td></tr>
+  <tr><td>TOTAL A PAGAR</td><td class="n">537,54 €</td></tr>
+</table></div>
+<div class="pay">Pago por transferencia bancaria a la cuenta ES44 0000 0002 0000 0000 0002, indicando el número de factura.</div>
+</div>
+<div class="demo">Documento ficticio para una demostración. Empresas, NIF y cuentas inventados.</div>
+</div></body></html>
